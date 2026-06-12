@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Withings OAuth 콜백</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #f5f6f8;
+      color: #1c1e21;
+    }
+    main {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      padding: 2.5rem;
+      max-width: 560px;
+      width: calc(100% - 2rem);
+      margin: 1rem;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0 0 1.5rem;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+    .badge.ok    { background: #e6f4ea; color: #1e7e34; }
+    .badge.warn  { background: #fdecea; color: #c0392b; }
+    .badge.idle  { background: #e8eef7; color: #2c5aa0; }
+    .code-box {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
+      margin: 0.75rem 0;
+    }
+    .code-box code {
+      flex: 1;
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.95rem;
+      background: #f0f2f5;
+      border: 1px solid #d9dde3;
+      border-radius: 8px;
+      padding: 0.75rem;
+      word-break: break-all;
+    }
+    button {
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 0 1rem;
+      background: #2c5aa0;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover { background: #244b86; }
+    .field-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #5a6270;
+      margin: 1rem 0 0.25rem;
+    }
+    .note {
+      font-size: 0.85rem;
+      color: #8a919c;
+      margin-top: 1.5rem;
+      line-height: 1.5;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #18191b; color: #e4e6eb; }
+      main { background: #242526; box-shadow: none; }
+      .code-box code { background: #18191b; border-color: #3a3b3d; }
+      .badge.ok   { background: #1e3a28; color: #7ee2a0; }
+      .badge.warn { background: #3d2422; color: #f1948a; }
+      .badge.idle { background: #1f2a3d; color: #8ab4f8; }
+      .field-label { color: #a8b0bb; }
+      .note { color: #7a828d; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Withings OAuth 콜백</h1>
+    <div id="content"></div>
+    <p class="note" id="note"></p>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const code = params.get('code');
+    const state = params.get('state');
+    const error = params.get('error');
+    const content = document.getElementById('content');
+    const note = document.getElementById('note');
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function addCopyField(label, value) {
+      content.appendChild(el('div', 'field-label', label));
+      const box = el('div', 'code-box');
+      const codeEl = el('code', null, value);
+      const btn = el('button', null, '복사');
+      btn.addEventListener('click', () => {
+        navigator.clipboard.writeText(value).then(() => {
+          btn.textContent = '복사됨!';
+          setTimeout(() => { btn.textContent = '복사'; }, 1500);
+        });
+      });
+      box.appendChild(codeEl);
+      box.appendChild(btn);
+      content.appendChild(box);
+    }
+
+    if (code) {
+      content.appendChild(el('span', 'badge ok', '인증 코드 수신'));
+      addCopyField('Authorization Code', code);
+      if (state) addCopyField('State', state);
+      note.textContent = 'Withings 인증 코드는 발급 후 약 30초간만 유효합니다. 바로 토큰 교환에 사용하세요.';
+    } else if (error) {
+      content.appendChild(el('span', 'badge warn', '인증 에러'));
+      addCopyField('Error', error);
+      const desc = params.get('error_description');
+      if (desc) addCopyField('Description', desc);
+      note.textContent = '인증이 거부되었거나 실패했습니다. Withings 인증 URL의 파라미터를 확인하세요.';
+    } else {
+      content.appendChild(el('span', 'badge idle', '대기 중'));
+      content.appendChild(el('p', null, 'Withings OAuth2 콜백 / 데이터 알림 엔드포인트입니다. 정상 동작 중입니다.'));
+      note.textContent = 'OAuth 인증이 완료되면 이 페이지에 인증 코드가 표시됩니다.';
+    }
+  </script>
+</body>
+</html>
